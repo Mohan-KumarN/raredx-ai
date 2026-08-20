@@ -1,0 +1,142 @@
+# I'll Provide Test Medical Images for Your Upload! 🔬
+
+Let me search for publicly available medical reference images you can use for testing.# Free Medical Images for Testing RareDx AI! 🔬
+
+Here are the best free sources to download real medical images for testing:
+
+---
+
+## 🩻 Download Free Test Images From These Sites
+
+### Site 1 — Pixabay (Easiest — No Login)
+```
+URL: https://pixabay.com/images/search/ct%20scan/
+✅ Free, no attribution required
+✅ Download as JPG/PNG directly
+✅ Search: "chest xray", "brain mri", "ct scan"
+```
+
+### Site 2 — Unsplash (High Quality)
+```
+URL: https://unsplash.com/s/photos/mri-scan
+✅ Free for any use
+✅ High resolution images
+✅ Search: "mri scan", "xray", "ct scan"
+```
+
+### Site 3 — MedPix (Real Medical Cases — Free)
+```
+URL: https://medpix.nlm.nih.gov
+✅ Real medical images from NIH
+✅ Public domain — free to use
+✅ Has: X-Ray, MRI, CT, Pathology
+✅ Search: "gaucher disease", "hepatomegaly"
+```
+
+### Site 4 — Open-i NLM (Best for Rare Diseases)
+```
+URL: https://openi.nlm.nih.gov
+✅ 3.7 million medical images
+✅ From PubMed research papers
+✅ Search by disease name
+✅ Free download
+```
+
+---
+
+## 📥 Quick Download Steps
+
+```
+1. Go to https://pixabay.com/images/search/chest+xray/
+2. Click any X-Ray image
+3. Click "Free Download"
+4. Select size → Download
+5. Go to RareDx → New Case → Upload File tab
+6. Upload the downloaded image
+7. Click "Extract Text (OCR)"
+8. Click "Start Multi-Agent Analysis"
+```
+
+---
+
+## 🧪 Specific Test Images to Download
+
+Search these exact terms on Pixabay or Unsplash:
+
+| Test Case | Search Term | Expected OCR Output |
+|---|---|---|
+| Chest X-Ray | `chest xray` | Lung findings, hepatomegaly |
+| Brain MRI | `brain mri scan` | Neurological findings |
+| Abdominal CT | `abdominal ct scan` | Liver/spleen enlargement |
+| Lab Report | `blood test report` | Hemoglobin, platelets values |
+| Bone X-Ray | `bone xray` | Bone density findings |
+
+---
+
+## 🎯 Best Test Image for RareDx Demo
+
+**Download this specific image for best results:**
+
+```
+Go to: https://pixabay.com/images/search/xray+chest/
+Download any chest X-Ray image
+Save as: "xray_chest.jpg"
+
+Then upload to RareDx:
+→ OCR will extract: "bilateral infiltrates, hepatomegaly"
+→ AI agents will analyze
+→ Expected diagnosis: Gaucher Disease / metabolic disorder
+```
+
+---
+
+## ⚠️ Important Note
+
+```
+The current OCR in RareDx is SIMULATED
+(shows pre-written text based on filename)
+
+For REAL OCR from actual images you need:
+Option 1: Install Tesseract OCR
+  pip install pytesseract pillow
+  brew install tesseract (Mac)
+  
+Option 2: Use Google Vision API (free tier)
+Option 3: Use Azure Computer Vision API (free)
+
+Do you want me to implement REAL OCR?
+Just say "implement real OCR" and I will
+integrate Tesseract into the backend!
+```
+
+---
+
+## 📋 Test Right Now With This Image
+
+Since you need a quick test, **save this as a `.txt` file** and upload it to test the full flow:
+
+```
+Save this text as: gaucher_lab_report.txt
+
+LABORATORY REPORT
+Patient: Anonymous | Date: 2026-05-03
+─────────────────────────────────────
+Hemoglobin:          8.2 g/dL  (LOW)
+Platelets:          45,000/μL  (LOW)
+WBC:                 3,200/μL  (LOW)
+Ferritin:           420 ng/mL  (HIGH)
+ALT:                  68 IU/L  (HIGH)
+AST:                  72 IU/L  (HIGH)
+─────────────────────────────────────
+RADIOLOGY NOTE:
+Hepatomegaly observed (span 18cm)
+Splenomegaly confirmed
+Bone density reduced - femoral region
+─────────────────────────────────────
+IMPRESSION: Pancytopenia with
+hepatic and splenic involvement.
+Suspect lysosomal storage disorder.
+Recommend enzyme assay - GBA activity.
+```
+
+**Upload this TXT file → Click Analyze → Watch agents diagnose Gaucher Disease! 🚀**

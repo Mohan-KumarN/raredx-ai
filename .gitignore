@@ -1,0 +1,23 @@
+﻿# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.production
+
+# Node
+frontend/node_modules/
+frontend/build/
+
+# Data
+data/embeddings/
+data/raw/
+data/processed/
+
+# Docker
+*.log
+
+# IDE
+.vscode/
+.idea/

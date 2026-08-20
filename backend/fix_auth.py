@@ -1,0 +1,8 @@
+﻿f = open("api/routes/auth.py", encoding="utf-8")
+content = f.read()
+f.close()
+print("First 300 chars:")
+print(content[:300])
+print()
+print("Has get_current_user import:", "get_current_user" in content[:500])
+print("Has Session import:", "Session" in content[:500])

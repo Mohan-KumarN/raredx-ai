@@ -1,0 +1,6 @@
+﻿f = open("src/index.css", encoding="utf-8")
+c = f.read()
+f.close()
+print("sidebar-w in CSS:", "--sidebar-w" in c)
+print("First 600 chars:")
+print(c[:600])
