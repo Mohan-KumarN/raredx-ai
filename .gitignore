@@ -1,23 +1,10 @@
-﻿# Python
+.env
 venv/
 __pycache__/
-*.pyc
-*.pyo
-.env
-.env.production
-
-# Node
-frontend/node_modules/
-frontend/build/
-
-# Data
-data/embeddings/
-data/raw/
-data/processed/
-
-# Docker
+node_modules/
 *.log
 
-# IDE
-.vscode/
-.idea/
+.env.*
+!.env.example
+check_*.py
+fix_*.py

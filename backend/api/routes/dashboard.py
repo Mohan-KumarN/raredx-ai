@@ -26,16 +26,10 @@ def _time_ago(dt) -> str:
         return ""
     diff = datetime.utcnow() - dt
     s = int(diff.total_seconds())
-    if s < 60:   return f"{s}s ago"
-    if s < 3600: return f"{s//60}m ago"
-    if s < 86400:return f"{s//3600}h ago"
+    if s < 60:    return f"{s}s ago"
+    if s < 3600:  return f"{s//60}m ago"
+    if s < 86400: return f"{s//3600}h ago"
     return f"{s//86400}d ago"
-
-
-def _conf_color(c: float) -> str:
-    if c >= 0.7: return "green"
-    if c >= 0.4: return "orange"
-    return "red"
 
 
 @router.get("/stats")
@@ -44,16 +38,15 @@ async def get_stats(
     current_user: dict = Depends(get_current_user)
 ):
     try:
-        # Real counts
         total_cases  = db.query(Case).count()
         all_diags    = db.query(Diagnosis).all()
         all_feedback = db.query(Feedback).all()
 
-        approved   = sum(1 for d in all_diags if d.clinician_approved)
-        pending    = sum(1 for d in all_diags if not d.clinician_approved and not d.final_diagnosis)
-        flagged    = sum(1 for d in all_diags if d.uncertainty_flagged)
+        approved = sum(1 for d in all_diags if d.clinician_approved)
+        pending  = sum(1 for d in all_diags if not d.clinician_approved and not d.final_diagnosis)
+        flagged  = sum(1 for d in all_diags if d.uncertainty_flagged)
 
-        # Avg confidence
+        # Avg confidence from real diagnoses
         confs = []
         for d in all_diags:
             top5 = _parse_top5(d.top5_final)
@@ -63,19 +56,20 @@ async def get_stats(
                     confs.append(c * 100)
         avg_conf = round(sum(confs)/len(confs), 1) if confs else 0
 
-        # Top-1 accuracy from feedback
+        # Accuracy ONLY if cases exist
         total_fb   = len(all_feedback)
         correct_fb = sum(1 for f in all_feedback if f.was_top1_correct)
-        accuracy   = round(correct_fb/total_fb*100, 1) if total_fb > 0 else 0
+        # Only show accuracy if we have actual cases
+        accuracy = round(correct_fb/total_fb*100, 1) if (total_fb > 0 and total_cases > 0) else 0
 
-        # Cases in last 24h
+        # Analyzing now = cases in last 24h
         since_24h    = datetime.utcnow() - timedelta(hours=24)
         analyzing_now = db.query(Case).filter(Case.created_at >= since_24h).count()
 
-        # Critical = uncertainty flagged + not approved
+        # Critical = uncertainty + not approved
         critical = sum(1 for d in all_diags if d.uncertainty_flagged and not d.clinician_approved)
 
-        # Active agents from Ollama
+        # Active agents
         active_agents = 0
         try:
             import requests as req
@@ -85,11 +79,11 @@ async def get_stats(
         except Exception:
             active_agents = 0
 
-        # Trends - last 7 days
+        # Trends last 7 days
         trends = []
         for i in range(6, -1, -1):
             day   = datetime.utcnow() - timedelta(days=i)
-            start = day.replace(hour=0, minute=0, second=0)
+            start = day.replace(hour=0, minute=0, second=0, microsecond=0)
             end   = day.replace(hour=23, minute=59, second=59)
             count = db.query(Case).filter(
                 Case.created_at >= start,
@@ -101,7 +95,7 @@ async def get_stats(
                 "cases": count,
             })
 
-        # Disease distribution from diagnoses
+        # Disease distribution
         from collections import Counter
         disease_counts = Counter()
         for d in all_diags:
@@ -109,8 +103,8 @@ async def get_stats(
             if top5:
                 disease_counts[top5[0].get("disease", "Unknown")] += 1
 
-        dist = []
         COLORS = ["#16a34a","#0ea5e9","#8b5cf6","#f59e0b","#ef4444","#6366f1"]
+        dist = []
         for i, (disease, count) in enumerate(disease_counts.most_common(6)):
             dist.append({
                 "name":  disease,
@@ -128,7 +122,7 @@ async def get_stats(
             "critical_cases": critical,
             "active_agents":  active_agents,
             "flagged_cases":  flagged,
-            "total_feedback": total_fb,
+            "total_feedback": total_fb if total_cases > 0 else 0,
             "has_data":       total_cases > 0,
             "trends":         trends,
             "disease_dist":   dist,
@@ -146,6 +140,9 @@ async def get_recent_cases(
 ):
     try:
         all_cases = db.query(Case).all()
+        if not all_cases:
+            return {"cases": [], "total": 0, "has_data": False}
+
         all_diags = {str(d.case_id): d for d in db.query(Diagnosis).all()}
         all_ao    = {}
         for ao in db.query(AgentOutput).all():
@@ -165,34 +162,26 @@ async def get_recent_cases(
             flagged  = diag.uncertainty_flagged if diag else False
             agent    = all_ao.get(cid, "AI System")
 
-            if approved:
-                status = "approved"
-            elif flagged:
-                status = "critical"
-            elif diag:
-                status = "pending"
-            else:
-                status = "analyzing"
+            if approved:        status = "approved"
+            elif flagged:       status = "critical"
+            elif diag:          status = "pending"
+            else:               status = "analyzing"
 
             cases_out.append({
-                "id":       cid[:13],
-                "full_id":  cid,
-                "disease":  disease,
+                "id":         cid[:13],
+                "full_id":    cid,
+                "disease":    disease,
                 "confidence": conf,
-                "conf_color": _conf_color(conf/100),
-                "agent":    agent,
-                "status":   status,
-                "approved": approved,
-                "flagged":  flagged,
-                "date":     case.created_at.strftime("%Y-%m-%d") if case.created_at else "",
-                "time_ago": _time_ago(case.created_at),
+                "conf_color": "green" if conf >= 70 else "orange" if conf >= 40 else "red",
+                "agent":      agent,
+                "status":     status,
+                "approved":   approved,
+                "flagged":    flagged,
+                "date":       case.created_at.strftime("%Y-%m-%d") if case.created_at else "",
+                "time_ago":   _time_ago(case.created_at),
             })
 
-        return {
-            "cases":   cases_out,
-            "total":   len(all_cases),
-            "has_data":len(cases_out) > 0,
-        }
+        return {"cases": cases_out, "total": len(all_cases), "has_data": True}
     except Exception as e:
         logger.error(f"Recent cases error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -204,11 +193,10 @@ async def get_activity(
     current_user: dict = Depends(get_current_user)
 ):
     try:
-        logs = db.query(AuditLog).order_by(
-            desc(AuditLog.created_at)
-        ).limit(15).all()
-
+        total_cases = db.query(Case).count()
         events = []
+
+        logs = db.query(AuditLog).order_by(desc(AuditLog.created_at)).limit(15).all()
         for log in logs:
             details = log.details or {}
             if isinstance(details, str):
@@ -221,20 +209,14 @@ async def get_activity(
                 msg  = f"{details.get('top_disease','Case')} approved"
             elif "rejected" in action:
                 icon = "❌"; color = "#ef4444"
-                msg  = f"Case rejected by clinician"
+                msg  = "Case rejected by clinician"
             elif "analysis" in action:
                 icon = "🔬"; color = "#8b5cf6"
                 td   = details.get("top_disease","")
-                conf = details.get("confidence",0)
+                conf = details.get("confidence", 0)
                 if isinstance(conf, float) and conf < 1:
                     conf = round(conf*100)
                 msg  = f"Analysis complete: {td} ({conf}%)" if td else "Analysis completed"
-            elif "reanalyz" in action:
-                icon = "🔄"; color = "#0ea5e9"
-                msg  = "Case re-analyzed"
-            elif "escalated" in action:
-                icon = "⚠️"; color = "#f59e0b"
-                msg  = "Case escalated for review"
             else:
                 icon = "📋"; color = "#64748b"
                 msg  = action.replace("_"," ").title()
@@ -248,7 +230,6 @@ async def get_activity(
                 "datetime": log.created_at.strftime("%Y-%m-%d %H:%M") if log.created_at else "",
             })
 
-        # If no audit logs, try agent_outputs
         if not events:
             all_ao    = db.query(AgentOutput).all()
             all_cases = {str(c.id): c for c in db.query(Case).all()}
@@ -257,9 +238,9 @@ async def get_activity(
                 cid = str(ao.case_id)
                 if cid in seen: continue
                 seen.add(cid)
-                top3 = _parse_top5(ao.top3_diseases)
+                top3    = _parse_top5(ao.top3_diseases)
                 disease = top3[0].get("disease","Unknown") if top3 else "Unknown"
-                conf    = round(float(ao.overall_confidence or 0)*100)
+                conf    = round(float(ao.overall_confidence or 0)*100, 1)
                 case    = all_cases.get(cid)
                 events.append({
                     "icon":     "🔬",
@@ -270,10 +251,7 @@ async def get_activity(
                     "datetime": case.created_at.strftime("%Y-%m-%d %H:%M") if case and case.created_at else "",
                 })
 
-        return {
-            "events":   events,
-            "has_data": len(events) > 0,
-        }
+        return {"events": events, "has_data": len(events) > 0}
     except Exception as e:
         logger.error(f"Activity error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -290,16 +268,13 @@ async def get_urgent(
         urgent    = []
 
         for d in all_diags:
-            if d.clinician_approved:
-                continue
+            if d.clinician_approved: continue
             top5 = _parse_top5(d.top5_final)
-            if not top5:
-                continue
+            if not top5: continue
             conf    = float(top5[0].get("confidence", 0))
             disease = top5[0].get("disease","Unknown")
             case    = all_cases.get(str(d.case_id))
-            if not case:
-                continue
+            if not case: continue
 
             if d.uncertainty_flagged or conf < 0.5:
                 priority = "CRITICAL" if conf < 0.35 else "HIGH" if conf < 0.5 else "MEDIUM"
@@ -307,18 +282,14 @@ async def get_urgent(
                 urgent.append({
                     "case_id":  str(d.case_id)[:13],
                     "disease":  disease,
-                    "conf":     round(conf*100,1),
+                    "conf":     round(conf*100, 1),
                     "priority": priority,
                     "p_color":  p_color,
                     "time_ago": _time_ago(case.created_at) if case.created_at else "",
                 })
 
         urgent.sort(key=lambda x: x["conf"])
-        return {
-            "urgent":   urgent[:6],
-            "count":    len(urgent),
-            "has_data": len(urgent) > 0,
-        }
+        return {"urgent": urgent[:6], "count": len(urgent), "has_data": len(urgent) > 0}
     except Exception as e:
         logger.error(f"Urgent error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
@@ -331,9 +302,11 @@ async def get_agent_performance(
 ):
     try:
         all_ao = db.query(AgentOutput).all()
+        if not all_ao:
+            return {"agents": [], "has_data": False}
+
         from collections import defaultdict
         agent_data = defaultdict(lambda: {"cases":0,"confs":[]})
-
         for ao in all_ao:
             name = ao.agent_name
             agent_data[name]["cases"] += 1
@@ -349,22 +322,18 @@ async def get_agent_performance(
             "Immunologist": "#ef4444",
             "Meta-Agent":   "#6366f1",
         }
-
         agents = []
         for name, data in sorted(agent_data.items(), key=lambda x: x[1]["cases"], reverse=True):
             confs   = data["confs"]
             avg_c   = round(sum(confs)/len(confs), 1) if confs else 0
             agents.append({
-                "name":   name,
-                "cases":  data["cases"],
+                "name":     name,
+                "cases":    data["cases"],
                 "avg_conf": avg_c,
-                "color":  AGENT_COLORS.get(name, "#64748b"),
+                "color":    AGENT_COLORS.get(name, "#64748b"),
             })
 
-        return {
-            "agents":   agents,
-            "has_data": len(agents) > 0,
-        }
+        return {"agents": agents, "has_data": True}
     except Exception as e:
         logger.error(f"Agent perf error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
