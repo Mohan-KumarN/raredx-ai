@@ -393,14 +393,6 @@ Password: SecurePass123
 
 Change these credentials before any shared or production use. New users can register from the Login page.
 
-### Stopping
-
-```powershell
-docker compose down
-```
-
-Then close the backend, frontend and Ollama windows.
-
 ---
 
 ## 11. Using the application
@@ -578,25 +570,7 @@ This is HIPAA-aware by design, but the project has not undergone formal complian
 
 ---
 
-## 19. Troubleshooting
-
-| Problem | Fix |
-|---|---|
-| `connection refused` on port 5432, or "Database connection failed" | PostgreSQL is not running. Start Docker Desktop, then `docker compose up postgres chromadb -d`. This also makes the Dashboard show all zeros. |
-| `connection refused` on port 11434 | Run `ollama serve` in its own window. |
-| Port 8000 or 3000 already in use | `netstat -ano \| findstr :8000`, then `taskkill /PID <pid> /F`. |
-| `start.ps1` will not run | `Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser`, then retry. |
-| `venv` not found | `python -m venv venv`, activate it, then `pip install -r requirements.txt`. |
-| bcrypt or password hashing errors | `pip install bcrypt==4.0.1`. |
-| `useRef is not defined` (React) | Add `useRef` to the React import at the top of that file. |
-| Blank frontend page | Open the browser console (F12) and check for import errors. |
-| Dashboard shows 0 after analysis | Confirm the case was saved: check the backend log, then query `SELECT COUNT(*) FROM cases;`. |
-| Analysis is very slow | Expected with LLaMA3 on CPU. Close other heavy apps or use a GPU. |
-| Image OCR fails | Install Tesseract OCR and make sure it is on your PATH. |
-
----
-
-## 20. Limitations
+## 19. Limitations
 
 - Covers **30 diseases** out of more than 7,000 known rare diseases.
 - Evaluated on synthetic cases only; no real patient validation yet.
@@ -608,7 +582,7 @@ This is HIPAA-aware by design, but the project has not undergone formal complian
 
 ---
 
-## 21. Roadmap
+## 20. Roadmap
 
 - Expand the knowledge base to 300+ rare diseases
 - Retrieval-augmented generation using ChromaDB for literature-grounded explanations
@@ -622,22 +596,7 @@ This is HIPAA-aware by design, but the project has not undergone formal complian
 
 ---
 
-## 22. Team
-
-**Final-year B.E. project, Department of Computer Science and Engineering (Data Science), ATME College of Engineering, Mysuru, Karnataka, India** (affiliated to Visvesvaraya Technological University)
-
-| Name | Role |
-|---|---|
-| Mohan Kumar N | System architecture, backend, AI agent orchestration |
-| Nithin N | Frontend development and integration |
-| Pratheek C S | NLP pipeline, HPO integration, disease knowledge base |
-| Harshitha G | Evaluation, performance analysis, literature review |
-
-**Project guide:** Mrs. Madhu Nagaraj, Assistant Professor, Department of CSE (Data Science)
-
----
-
-## 23. Acknowledgements
+## 21. Acknowledgements
 
 - [Human Phenotype Ontology](https://hpo.jax.org) for standardized phenotype terms
 - [Orphanet](https://www.orpha.net) for rare disease reference data
